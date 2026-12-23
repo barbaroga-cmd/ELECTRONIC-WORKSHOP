@@ -1,0 +1,305 @@
+
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electronic Workshop — Material Library</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #10151b;
+  --panel: #1a222b;
+  --line: #303c48;
+  --text: #edf2f6;
+  --muted: #9eacb9;
+  --accent: #8bc5b0;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 25px 18px 18px;
+  border-bottom: 1px solid var(--line);
+}
+h1 { margin: 0 0 7px; font-size: 25px; }
+.subtitle { color: var(--muted); font-size: 14px; }
+main { padding: 18px; max-width: 1200px; margin: auto; }
+.stats { color: var(--muted); margin-bottom: 16px; font-size: 13px; }
+input {
+  width: 100%;
+  padding: 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 15px;
+  margin-bottom: 13px;
+}
+#categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.category {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 20px;
+  padding: 9px 13px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.category.active {
+  background: var(--accent);
+  color: #102019;
+  border-color: var(--accent);
+}
+#gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 12px;
+}
+.item {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  color: var(--text);
+  text-decoration: none;
+}
+.item img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+  background: #202a34;
+}
+.item p {
+  margin: 9px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.item small {
+  color: var(--muted);
+  display: block;
+  margin-top: 5px;
+}
+#message {
+  color: var(--muted);
+  padding: 30px 5px;
+  text-align: center;
+  line-height: 1.6;
+}
+footer {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 25px 18px;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>ELECTRONIC WORKSHOP</h1>
+  <div class="subtitle">Material Library · Creative Workshop</div>
+</header>
+
+<main>
+  <div class="stats" id="stats">Učitavanje biblioteke...</div>
+  <input id="search" type="search"
+    placeholder="Pretraži materijale i fotografije...">
+  <nav id="categories"></nav>
+  <section id="gallery"></section>
+  <div id="message"></div>
+</main>
+
+<footer>
+  ELECTRONIC WORKSHOP · Material Library
+</footer>
+
+<script>
+const OWNER = "barbaroga-cmd";
+const REPO = "ELECTRONIC-WORKSHOP";
+const BRANCH = "main";
+
+const categoryNames = {
+  "computers": "Računari i IT",
+  "electronics": "Elektronika",
+  "audio-video": "Audio i video",
+  "mechanics": "Mehanika",
+  "power": "Napajanje",
+  "organic-natural": "Organski i prirodni materijali",
+  "wood": "Drvo",
+  "metal": "Metal",
+  "stone-glass-ceramics": "Kamen, staklo i keramika",
+  "textile-paper": "Tekstil i papir",
+  "plastic-rubber": "Plastika i guma",
+  "other": "Ostalo"
+};
+
+const imageExtensions =
+  /\.(jpg|jpeg|png|webp|gif|avif)$/i;
+
+let allImages = [];
+let activeCategory = "all";
+
+const gallery = document.getElementById("gallery");
+const categories = document.getElementById("categories");
+const message = document.getElementById("message");
+const stats = document.getElementById("stats");
+const search = document.getElementById("search");
+
+function categoryOf(path) {
+  const parts = path.split("/");
+  return parts.length >= 3 ? parts[1] : "other";
+}
+
+function categoryLabel(key) {
+  return categoryNames[key] || key;
+}
+
+function makeButton(key, label, count) {
+  const button = document.createElement("button");
+  button.className =
+    "category" + (activeCategory === key ? " active" : "");
+  button.textContent = label + " (" + count + ")";
+  button.onclick = () => {
+    activeCategory = key;
+    render();
+  };
+  categories.appendChild(button);
+}
+
+function render() {
+  const query = search.value.toLowerCase().trim();
+
+  const filtered = allImages.filter(item => {
+    const matchesCategory =
+      activeCategory === "all" ||
+      item.category === activeCategory;
+
+    const matchesSearch =
+      item.path.toLowerCase().includes(query);
+
+    return matchesCategory && matchesSearch;
+  });
+
+  stats.textContent =
+    "Ukupno fotografija: " + allImages.length +
+    " · Prikazano: " + filtered.length;
+
+  categories.replaceChildren();
+
+  const counts = {};
+  allImages.forEach(item => {
+    counts[item.category] = (counts[item.category] || 0) + 1;
+  });
+
+  makeButton("all", "Sve kategorije", allImages.length);
+
+  Object.keys(categoryNames).forEach(key => {
+    if (counts[key]) {
+      makeButton(key, categoryNames[key], counts[key]);
+    }
+  });
+
+  gallery.replaceChildren();
+
+  if (!filtered.length) {
+    message.textContent = allImages.length
+      ? "Nema fotografija koje odgovaraju pretrazi."
+      : "Galerija je trenutno prazna. Dodaj fotografije u folder images na GitHub-u.";
+    return;
+  }
+
+  message.textContent = "";
+
+  filtered.forEach(item => {
+    const card = document.createElement("a");
+    card.className = "item";
+    card.href = item.url;
+    card.target = "_blank";
+    card.rel = "noopener";
+
+    const img = document.createElement("img");
+    img.src = item.url;
+    img.alt = item.path;
+    img.loading = "lazy";
+
+    const details = document.createElement("p");
+    details.textContent =
+      item.path.split("/").pop();
+
+    const label = document.createElement("small");
+    label.textContent = categoryLabel(item.category);
+
+    details.appendChild(label);
+    card.append(img, details);
+    gallery.appendChild(card);
+  });
+}
+
+async function loadGallery() {
+  try {
+    const api =
+      "https://api.github.com/repos/" + OWNER + "/" +
+      REPO + "/git/trees/" + BRANCH + "?recursive=1";
+
+    const response = await fetch(api);
+
+    if (!response.ok) {
+      throw new Error("GitHub API odgovor: " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (data.truncated) {
+      throw new Error("GitHub nije vratio kompletnu listu fajlova.");
+    }
+
+    allImages = data.tree
+      .filter(file =>
+        file.type === "blob" &&
+        file.path.startsWith("images/") &&
+        imageExtensions.test(file.path)
+      )
+      .map(file => {
+        const encodedPath = file.path
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/");
+
+        return {
+          path: file.path,
+          category: categoryOf(file.path),
+          url: "https://raw.githubusercontent.com/" +
+            OWNER + "/" + REPO + "/" + BRANCH + "/" +
+            encodedPath
+        };
+      });
+
+    allImages.sort((a, b) =>
+      a.path.localeCompare(b.path)
+    );
+
+    render();
+
+  } catch (error) {
+    stats.textContent = "Biblioteka nije učitana.";
+    message.textContent =
+      "Greška pri učitavanju: " + error.message +
+      ". Proveri da li je repozitorijum javan i da li postoji grana main.";
+  }
+}
+
+search.addEventListener("input", render);
+loadGallery();
+</script>
+</body>
+</html>
